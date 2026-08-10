@@ -18,8 +18,8 @@ jobs:
     name: Static checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Verify plugin source and metadata
@@ -55,7 +55,7 @@ jobs:
           "$BIN" "-?" 2>&1 | grep -q "fcp = FlashForge Creator Pro" \
             || { echo "gpx does not know machine id fcp"; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: gpx-macos-universal
           path: gpx/src/gpx/gpx
@@ -66,8 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [verify, gpx-macos]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
           name: gpx-macos-universal
           path: dist-gpx
@@ -81,7 +81,7 @@ jobs:
           # consults PATH, so the name has to be exactly gpx_macos.
           ls -l X3GWriter
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: X3GWriter-plugin
           path: X3GWriter/
