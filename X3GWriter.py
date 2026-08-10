@@ -20,14 +20,16 @@ import UM.Platform
 illegal_characters = r"[^\x01-\x7F]+"  # GPX isn't able to handle characters other than 0-127. For safety I'll disallow 0x00 too.
 
 class X3GWriter(MeshWriter):
-	"""
+	r"""
 	Write the X3G data to a stream.
 	\param stream The stream to write X3G data to.
 	\param nodes A sequence of nodes to write to the stream.
 	\param mode The output mode to use. This is ignored, since it has no
 	meaning. X3G is always a binary file.
+	\param kwargs Absorbs keyword arguments added by newer Cura versions, such
+	as the mime_type introduced in Cura 5.11.0.
 	"""
-	def write(self, stream, nodes, mode = MeshWriter.OutputMode.TextMode):
+	def write(self, stream, nodes, mode = MeshWriter.OutputMode.TextMode, **kwargs):
 		# Write the g-code to a temporary file.
 		temp_gcode = None
 		try:

@@ -1,3 +1,15 @@
+1.1.14 - Cura 5.11 compatibility and Apple Silicon
+====
+* Fixed saving failing on Cura 5.11.0 and newer with "X3GWriter.write() got an
+  unexpected keyword argument 'mime_type'". write() now absorbs unknown keyword
+  arguments, so future additions do not break it again.
+* Declared support for SDK 8.0.0.
+* macOS binary is now universal (arm64 + x86_64), so it runs natively on Apple
+  Silicon instead of under Rosetta.
+* plugin.json is committed, so the repository can be cloned directly into Cura's
+  plugins folder without running CMake first.
+* Silenced SyntaxWarning for invalid escape sequences in the write() docstring.
+
 1.1.13 - Bug Fixes
 ====
 * Incremented SDK version to work with Cura 5.0.

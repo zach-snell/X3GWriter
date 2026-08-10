@@ -2,9 +2,18 @@
 __pycache__/
 *.py[cod]
 *$py.class
+
+# GPX binaries are built, never committed. The macOS one is produced as a
+# universal (arm64 + x86_64) binary by CI, or locally with `mise run gpx`.
 gpx
 gpx.exe
 gpx_macos
 
-#Building.
-plugin.json
+# Building.
+build/
+
+# NOTE: plugin.json used to be ignored here, because CMake generates it from
+# plugin.json.in. It is now committed so the repo can be cloned straight into
+# Cura's plugins folder without a CMake run - upstream's template-only layout is
+# why a plain clone does not work. tools/verify.py keeps the committed copy in
+# sync with CMakeLists.txt.

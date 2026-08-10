@@ -1,0 +1,45 @@
+# Local dev environment. `mise install` then `mise run verify`.
+
+[tools]
+python = "3.12"
+
+[env]
+# Upstream GPX (2.6.8), not Ghostkeeper's feature_cmake fork, which is still on
+# 2.6.0. Kept in sync with .github/workflows/ci.yml.
+GPX_REPO = "https://github.com/markwal/GPX.git"
+GPX_TAG = "2.6.8"
+
+[tasks.verify]
+description = "Static checks on the plugin source and metadata"
+run = "python3 tools/verify.py"
+
+[tasks.gpx]
+description = "Build a universal (arm64 + x86_64) gpx into build/gpx_macos"
+run = """
+set -euo pipefail
+rm -rf build/gpx-src && mkdir -p build
+git clone --quiet --depth 1 --branch "$GPX_TAG" "$GPX_REPO" build/gpx-src
+cd build/gpx-src
+./configure --quiet CFLAGS="-arch arm64 -arch x86_64 -O2" LDFLAGS="-arch arm64 -arch x86_64"
+make -s -j"$(sysctl -n hw.ncpu)"
+cd ../..
+install -m 0755 build/gpx-src/src/gpx/gpx build/gpx_macos
+lipo -archs build/gpx_macos
+"""
+
+[tasks.install]
+description = "Install the plugin into the newest local Cura (macOS)"
+depends = ["verify", "gpx"]
+run = """
+set -euo pipefail
+CURA_ROOT="$HOME/Library/Application Support/cura"
+VER=$(ls "$CURA_ROOT" | grep -E '^[0-9]+\\.[0-9]+$' | sort -V | tail -1)
+DEST="$CURA_ROOT/$VER/plugins/X3GWriter"
+echo "installing to $DEST"
+mkdir -p "$DEST"
+cp X3GWriter.py __init__.py plugin.json icon.svg LICENSE README.md "$DEST/"
+# The binary name must be exactly gpx_macos: X3GWriter resolves it relative to
+# its own __file__ and never consults PATH.
+install -m 0755 build/gpx_macos "$DEST/gpx_macos"
+ls -l "$DEST"
+"""

@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Upstream GPX, not Ghostkeeper's feature_cmake fork: that fork is still on
+  # 2.6.0, while upstream (and Homebrew) are on 2.6.8. Autotools builds a
+  # universal binary fine, so the CMake fork buys nothing here.
+  GPX_REPO: https://github.com/markwal/GPX.git
+  GPX_TAG: "2.6.8"
+
+jobs:
+  verify:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify plugin source and metadata
+        run: python3 tools/verify.py
+
+  gpx-macos:
+    name: Build universal gpx (macOS)
+    runs-on: macos-14        # Apple Silicon runner
+    steps:
+      - name: Fetch GPX ${{ env.GPX_TAG }}
+        run: git clone --quiet --depth 1 --branch "$GPX_TAG" "$GPX_REPO" gpx
+
+      - name: Build universal (arm64 + x86_64)
+        working-directory: gpx
+        run: |
+          ./configure --quiet \
+            CFLAGS="-arch arm64 -arch x86_64 -O2" \
+            LDFLAGS="-arch arm64 -arch x86_64"
+          make -s -j"$(sysctl -n hw.ncpu)"
+
+      - name: Verify both slices and Creator Pro support
+        working-directory: gpx
+        run: |
+          BIN=src/gpx/gpx
+          echo "architectures: $(lipo -archs "$BIN")"
+          lipo -archs "$BIN" | grep -q arm64  || { echo "missing arm64";  exit 1; }
+          lipo -archs "$BIN" | grep -q x86_64 || { echo "missing x86_64"; exit 1; }
+          # Both slices must actually execute, not merely be present.
+          arch -arm64  "$BIN" 2>&1 | grep -q "^GPX" || { echo "arm64 slice will not run";  exit 1; }
+          arch -x86_64 "$BIN" 2>&1 | grep -q "^GPX" || { echo "x86_64 slice will not run"; exit 1; }
+          # The FlashForge Creator Pro is wired up as "fcp" on both sides:
+          # Cura's printer definition sets machine_x3g_variant, gpx takes -m fcp.
+          "$BIN" "-?" 2>&1 | grep -q "fcp = FlashForge Creator Pro" \
+            || { echo "gpx does not know machine id fcp"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpx-macos-universal
+          path: gpx/src/gpx/gpx
+          if-no-files-found: error
+
+  package:
+    name: Package plugin
+    runs-on: ubuntu-latest
+    needs: [verify, gpx-macos]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gpx-macos-universal
+          path: dist-gpx
+
+      - name: Assemble plugin folder
+        run: |
+          mkdir -p X3GWriter
+          cp X3GWriter.py __init__.py plugin.json icon.svg LICENSE README.md X3GWriter/
+          install -m 0755 dist-gpx/gpx X3GWriter/gpx_macos
+          # X3GWriter resolves its binary relative to its own __file__ and never
+          # consults PATH, so the name has to be exactly gpx_macos.
+          ls -l X3GWriter
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X3GWriter-plugin
+          path: X3GWriter/
+          if-no-files-found: error
