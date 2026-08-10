@@ -13,6 +13,10 @@ GPX_TAG = "2.6.8"
 description = "Static checks on the plugin source and metadata"
 run = "python3 tools/verify.py"
 
+[tasks.test]
+description = "Unit tests (Cura's UM framework is stubbed; no dependencies)"
+run = "python3 -m unittest discover -s tests -v"
+
 [tasks.gpx]
 description = "Build a universal (arm64 + x86_64) gpx into build/gpx_macos"
 run = """
@@ -29,7 +33,7 @@ lipo -archs build/gpx_macos
 
 [tasks.install]
 description = "Install the plugin into the newest local Cura (macOS)"
-depends = ["verify", "gpx"]
+depends = ["verify", "test", "gpx"]
 run = """
 set -euo pipefail
 CURA_ROOT="$HOME/Library/Application Support/cura"

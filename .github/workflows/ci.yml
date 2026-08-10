@@ -25,6 +25,11 @@ jobs:
       - name: Verify plugin source and metadata
         run: python3 tools/verify.py
 
+      - name: Unit tests
+        # Cura's UM framework is stubbed (tests/um_stub.py), so this runs
+        # anywhere with a plain Python and no dependencies.
+        run: python3 -m unittest discover -s tests -v
+
   gpx-macos:
     name: Build universal gpx (macOS)
     runs-on: macos-14        # Apple Silicon runner
